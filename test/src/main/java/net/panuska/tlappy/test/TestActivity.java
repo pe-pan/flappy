@@ -5,16 +5,12 @@ import android.util.Log;
 import android.view.SurfaceView;
 import android.view.View;
 
-import com.google.api.client.googleapis.json.GoogleJsonResponseException;
 import net.panuska.tlappy.BestScore;
 import net.panuska.tlappy.TlappyActivity;
-
-import com.mz800.flappy.backend.sceneService.SceneService;
 
 import junit.framework.Assert;
 import junit.framework.AssertionFailedError;
 
-import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -166,17 +162,6 @@ public class TestActivity extends TlappyActivity {
         bestScoreService.clearSceneCache(1);
         bestScoreService.clearSceneCache(2);
         storeHasRecord(false);
-
-        try {
-            SceneService.TestOverQuotaExceptionMethod m = bestScoreService.remoteService.testOverQuotaExceptionMethod((long) 0);
-            m.execute();
-        } catch (GoogleJsonResponseException quotaException) {
-            if (quotaException.getDetails().getMessage().startsWith("com.google.apphosting.api.ApiProxy$OverQuotaException")) {
-                Log.e(TAG, "Quota error");
-            }
-        } catch (IOException e) {
-            Log.e(TAG, "exception", e);
-        }
     }
 
     public void testA(View v) {

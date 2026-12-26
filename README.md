@@ -10,7 +10,7 @@ originally disassembled and rewritten from Z80 machine code by <a href="http://w
 
 <h2>Installation</h2>
   <p>The game has been published into Google Play Store under the name
-  <a href="https://play.google.com/store/apps/details?id=net.panuska.tlappy.app.tv">Tlappy</a>. Go ahead and install the game (Android device version 2.3.3 and above).</p>
+  <a href="https://play.google.com/store/apps/details?id=net.panuska.tlappy.app.tv">Tlappy</a>. Go ahead and install the game (Android device version 5.0 and above).</p>
 
 <h2>Differences from original</h2>
 The code contains the original Flappy game with several improvements to reflect Android platform differences.
@@ -34,7 +34,7 @@ The code is split into following modules:
     <ul>
       <li>depends on <b>core</b></li>
       <li>plain Android</li>
-      <li><a href="https://cloud.google.com/endpoints/">Android Endpoints</a> to store/read hi-scores</li>
+      <li>stores/reads hi-scores over HTTPS (<b>ScoreServer</b> class)</li>
     </ul>
   </li>
   <li><b>application</b> - root module gathering application activities
@@ -52,13 +52,30 @@ The code is split into following modules:
   <li><b>backend</b> - players' hi-score storage
     <ul>
       <li><a href="https://cloud.google.com/appengine/">Google App Engine</a> hosts the backend app</li>
-      <li><a href="https://cloud.google.com/endpoints/">Android Endpoints</a> to access the storage</li>
+      <li><a href="https://cloud.google.com/endpoints/docs/frameworks/java/about-cloud-endpoints-frameworks">Endpoints Frameworks</a> to access the storage</li>
       <li>persisted in <a href="https://cloud.google.com/datastore/">Google Datastore</a></li>
       <li><a href="https://github.com/objectify/objectify">Objectify</a> to access Google Datastore</li>
       <li>hosted in <a href="https://console.cloud.google.com/">Google Cloud Platform</a></li>
     </ul>
   </li>
 </ul>
+
+<h2>Building and testing</h2>
+Needs JDK 17 or newer and the Android SDK.
+<ul>
+  <li><code>gradlew :application:assembleDebug</code> - the game for a device or an emulator</li>
+  <li><code>gradlew :application:bundleRelease</code> - the bundle for Google Play; signed when <code>keystore.properties</code>
+    (<code>storeFile</code>, <code>storePassword</code>, <code>keyAlias</code>, <code>keyPassword</code>) is in the root folder</li>
+  <li><code>gradlew :backend:test</code> - tests of the score server</li>
+  <li><code>gradlew :backend:runLocal</code> - the score server on this computer; build the game for it with
+    <code>-PscoreServer=http://10.0.2.2:8080</code> (debug builds only) and run it in an emulator</li>
+</ul>
+
+<h2>What's new</h2>
+See the <a href="CHANGELOG.md">list of changes</a>.
+
+<h2>Privacy</h2>
+See the <a href="PRIVACY.md">privacy policy</a>.
 
 <h2>Contact</h2>
 For feedback or bug reports, please, contact <a href="http://panuska.net">Petr Panu&#x161;ka</a>.

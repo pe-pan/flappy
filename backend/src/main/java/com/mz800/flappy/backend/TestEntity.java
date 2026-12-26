@@ -17,4 +17,13 @@ public class TestEntity {
     @Index
     public long id; // id cannot be int
     public int code;
+
+    // Endpoints Framework needs a getter for each field, otherwise the server does not start.
+    public long getId() {
+        return id;
+    }
+
+    public int getCode() {
+        return code;
+    }
 }

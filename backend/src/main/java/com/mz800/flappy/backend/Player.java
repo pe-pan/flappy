@@ -39,4 +39,17 @@ public class Player {
                 ", time=" + time +
                 '}';
     }
+
+    // Endpoints Framework needs a getter for each field, otherwise the server does not start.
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public long getTime() {
+        return time;
+    }
 }

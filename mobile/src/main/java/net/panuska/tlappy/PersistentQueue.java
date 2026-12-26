@@ -3,13 +3,6 @@ package net.panuska.tlappy;
 import android.content.Context;
 import android.util.Log;
 
-import com.google.api.client.util.DateTime;
-import com.mz800.flappy.backend.sceneService.SceneService;
-import com.mz800.flappy.backend.sceneService.model.Player;
-import com.mz800.flappy.backend.sceneService.model.PlayerCollection;
-import com.mz800.flappy.backend.sceneService.model.SceneRecord;
-import com.mz800.flappy.backend.sceneService.model.SceneRecordCollection;
-
 import java.io.Externalizable;
 import java.io.File;
 import java.io.FileInputStream;
@@ -140,7 +133,7 @@ class PersistentQueue implements Runnable {
          */
         abstract protected String getFileName();
 
-        abstract Object send() throws IOException;
+        abstract void send() throws IOException;
 
         @Override
         public void writeExternal(ObjectOutput output) throws IOException {
@@ -178,23 +171,9 @@ class PersistentQueue implements Runnable {
             return "add_record_scene_" + sceneNo;
         }
 
-        Object send() throws IOException {
+        void send() throws IOException {
             Log.d(TAG, "Sending message Add Record for scene " + sceneNo);
-            SceneRecord record = new SceneRecord();
-            SceneService.AddRecord addRecord = null;
-            record.set("id", sceneNo + bestScore.getPlayerId());
-            record.set("sceneNo", sceneNo);
-            record.set("playerId", bestScore.getPlayerId());
-            record.set("score", bestScore.getScore());
-            record.set("lives", bestScore.getLives());
-            record.set("attempts", bestScore.getAttempts());
-            record.set("date", new DateTime(System.currentTimeMillis()));
-
-            addRecord = BestScoreService.remoteService.addRecord(record);
-            Object o = addRecord.execute();
-            //todo evaluate o
-            Log.d(TAG, addRecord.toString());
-            return o;
+            BestScoreService.remoteService.addRecord(sceneNo, bestScore);
         }
 
         @Override
@@ -239,18 +218,9 @@ class PersistentQueue implements Runnable {
             return "put_player";
         }
 
-        Object send() throws IOException {
+        void send() throws IOException {
             Log.d(TAG, "Sending message Put Player for player " + name);
-            Player player = new Player();
-            SceneService.PutPlayer putPlayer = null;
-            player.set("id", id);
-            player.set("name", name);
-
-            putPlayer = BestScoreService.remoteService.putPlayer(player);
-            Object o = putPlayer.execute();
-            //todo evaluate o
-            Log.d(TAG, putPlayer.toString());
-            return o;
+            BestScoreService.remoteService.putPlayer(id, name);
         }
 
         @Override
@@ -280,7 +250,7 @@ class PersistentQueue implements Runnable {
         private static final long serialVersionUID = -4146701661718242293L;
 
         interface Callback {
-            void handleSendResult(GetPlayersMessage message, List<Player> player);
+            void handleSendResult(GetPlayersMessage message, List<ScoreServer.Player> players);
         }
 
         static Callback callback = null;
@@ -305,15 +275,12 @@ class PersistentQueue implements Runnable {
         }
 
         @Override
-        Object send() throws IOException {
+        void send() throws IOException {
             Log.d(TAG, "Sending message Get Players for player newer than " + new Date(time));
-            SceneService.GetPlayersSince getPlayersSince = BestScoreService.remoteService.getPlayersSince(time);
-            PlayerCollection players = getPlayersSince.execute();
-            Log.d(TAG, getPlayersSince.toString());
-            if (callback != null && players != null && players.getItems() != null && players.getItems().size() > 0) {
-                callback.handleSendResult(this, players.getItems());
+            List<ScoreServer.Player> players = BestScoreService.remoteService.getPlayersSince(time);
+            if (callback != null && players.size() > 0) {
+                callback.handleSendResult(this, players);
             }
-            return players;
         }
 
         @Override
@@ -340,7 +307,7 @@ class PersistentQueue implements Runnable {
         private static final long serialVersionUID = 5025471842867533877L;
 
         interface Callback {
-            void handleSendResult(TopScoreMessage message, List<SceneRecord> records);
+            void handleSendResult(TopScoreMessage message, List<BestScore> records);
         }
 
         static Callback callback = null;
@@ -369,15 +336,12 @@ class PersistentQueue implements Runnable {
         }
 
         @Override
-        Object send() throws IOException {
+        void send() throws IOException {
             Log.d(TAG, "Sending message Top Score for scene " + sceneNo);
-            SceneService.Top top = BestScoreService.remoteService.top(sceneNo, BestScore.TOP_VISIBLE_SCORES);
-            SceneRecordCollection result = top.execute();
-            Log.d(TAG, top.toString());
-            if (callback != null && result != null && result.getItems() != null && result.getItems().size() > 0) {
-                callback.handleSendResult(this, result.getItems());
+            List<BestScore> records = BestScoreService.remoteService.top(sceneNo, BestScore.TOP_VISIBLE_SCORES);
+            if (callback != null && records.size() > 0) {
+                callback.handleSendResult(this, records);
             }
-            return result;
         }
 
         @Override

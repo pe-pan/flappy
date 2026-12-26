@@ -1,18 +1,7 @@
 package net.panuska.tlappy;
 
-import android.annotation.SuppressLint;
 import android.os.AsyncTask;
-import android.os.Build;
 import android.util.Log;
-
-import com.google.api.client.extensions.android.json.AndroidJsonFactory;
-import com.google.api.client.http.javanet.NetHttpTransport;
-import com.google.api.client.json.JsonFactory;
-import com.google.api.client.json.gson.GsonFactory;
-import com.mz800.flappy.backend.sceneService.SceneService;
-import com.mz800.flappy.backend.sceneService.model.Player;
-import com.mz800.flappy.backend.sceneService.model.SceneRecord;
-import com.mz800.flappy.backend.sceneService.model.TestEntity;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -22,7 +11,6 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.util.ArrayDeque;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -47,7 +35,7 @@ public class BestScoreService {
     private static final int BEST_SCORE_FILE_VERSION = 1;
     private final PersistentQueue queue;
     public static final int PLAYERS_FILE_VERSION = 1;
-    public static SceneService remoteService;
+    static final ScoreServer remoteService = new ScoreServer();
     private TlappyActivity cxt;
 
     public BestScoreService(TlappyActivity cxt) {
@@ -57,19 +45,15 @@ public class BestScoreService {
 
         loadPlayersCache();
 
-        SceneService.Builder sceneServiceBuilder = new SceneService.Builder(new NetHttpTransport(), getJsonFactory(), null);
-
-        remoteService = sceneServiceBuilder.build();
-
         PersistentQueue.GetPlayersMessage.registerCallback(new PersistentQueue.GetPlayersMessage.Callback() {
             @Override
-            public void handleSendResult(PersistentQueue.GetPlayersMessage message, List<Player> players) {
+            public void handleSendResult(PersistentQueue.GetPlayersMessage message, List<ScoreServer.Player> players) {
                 Log.d(TAG, "Async handling result of send; putting " + players.size() + " players into cache");
-                for (Player player : players) {
+                for (ScoreServer.Player player : players) {
                     synchronized (playersCache) {
-                        playersCache.put(player.getId(), player.getName());
-                        if (player.getTime() > newestPlayerTime) {
-                            newestPlayerTime = player.getTime();
+                        playersCache.put(player.id, player.name);
+                        if (player.time > newestPlayerTime) {
+                            newestPlayerTime = player.time;
                         }
                     }
                 }
@@ -79,25 +63,14 @@ public class BestScoreService {
 
         PersistentQueue.TopScoreMessage.registerCallback(new PersistentQueue.TopScoreMessage.Callback() {
             @Override
-            public void handleSendResult(PersistentQueue.TopScoreMessage message, List<SceneRecord> topScores) {
+            public void handleSendResult(PersistentQueue.TopScoreMessage message, List<BestScore> topScores) {
                 //todo implement caching
                 // it should check if the results are not the same as the last one
                 // and do not update anything
 
                 int scene = message.getSceneNo();
                 Log.d(TAG, "Async handling result of send; getting top score for scene: " + scene);
-                BestScore[] bestScores = new BestScore[topScores.size()];
-                Iterator<SceneRecord> iterator = topScores.iterator();
-                for (int i = 0; i < bestScores.length; i++) {
-                    SceneRecord sceneRecord = iterator.next();
-                    int score = sceneRecord.getScore();
-                    int lives = sceneRecord.getLives();
-                    int attempts = sceneRecord.getAttempts();
-                    long date = sceneRecord.getDate().getValue();
-                    String playerId = sceneRecord.getPlayerId();
-                    bestScores[i] = new BestScore(score, lives, attempts, date, playerId);
-                    sceneRecord.getSceneNo();
-                }
+                BestScore[] bestScores = topScores.toArray(new BestScore[0]);
                 synchronized (scoreCache) {
                     scoreCache.put(scene, bestScores);  // this will remove and destroy the original cached bestScores; if any
                 }
@@ -107,18 +80,6 @@ public class BestScoreService {
 
         queue = new PersistentQueue(cxt);
         new Thread(queue).start();
-    }
-
-    /**
-     * Class instance of the JSON factory.
-     */
-    public static final JsonFactory getJsonFactory() {
-        if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
-            // only for honeycomb and newer versions
-            return new AndroidJsonFactory();
-        } else {
-            return new GsonFactory();
-        }
     }
 
     public void updateBestScoresAndPlayers(int scene) {
@@ -390,16 +351,8 @@ public class BestScoreService {
             protected Void doInBackground(Void... params) {
                 Log.d(TAG, "Putting code " + code);
 
-                TestEntity testEntity = new TestEntity();
-                testEntity.set("id", 1l);
-                testEntity.set("code", code);
-
                 try {
-                    SceneService.PutTestCode putCode = null;
-                    putCode = remoteService.putTestCode(testEntity);
-                    Object o = putCode.execute();
-                    //todo evaluate o
-                    Log.d(TAG, putCode.toString());
+                    remoteService.putTestCode(1, code);
                 } catch (IOException e) {
                     Log.e(TAG, "Can't put test code " + code, e);
                 }
@@ -416,13 +369,7 @@ public class BestScoreService {
                 Log.d(TAG, "Getting code");
 
                 try {
-                    SceneService.GetTestCode getCode = null;
-                    getCode = remoteService.getTestCode((long) 1);
-                    TestEntity testEntity = getCode.execute();
-                    if (testEntity == null) return 0;
-                    //todo evaluate o
-                    Log.d(TAG, testEntity.toString());
-                    return testEntity.getCode();
+                    return remoteService.getTestCode(1);
                 } catch (IOException e) {
                     Log.e(TAG, "Can't get test code", e);
                 }
@@ -430,11 +377,7 @@ public class BestScoreService {
             }
         };
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
-                return task.executeOnExecutor(SERIAL_EXECUTOR).get();
-            } else {
-                return task.execute().get();
-            }
+            return task.executeOnExecutor(SERIAL_EXECUTOR).get();
         } catch (InterruptedException | ExecutionException e) {
             Log.e(TAG, "Can't execute get test code", e);
             return -1;
@@ -462,19 +405,14 @@ public class BestScoreService {
             }
         }
 
-        @SuppressLint("NewApi")
         protected synchronized void scheduleNext() {
             if ((mActive = mTasks.poll()) != null) {
-                AsyncTask.THREAD_POOL_EXECUTOR.execute(mActive); //this is always run on Build.VERSION_CODES.HONEYCOMB or later
+                AsyncTask.THREAD_POOL_EXECUTOR.execute(mActive);
             }
         }
     }
 
     private void executeTask(AsyncTask<Void, Void, Void> task) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.HONEYCOMB) {
-            task.executeOnExecutor(SERIAL_EXECUTOR);
-        } else {
-            task.execute();
-        }
+        task.executeOnExecutor(SERIAL_EXECUTOR);
     }
 }

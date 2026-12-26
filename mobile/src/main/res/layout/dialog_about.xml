@@ -48,6 +48,12 @@
                 style="@style/text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:text="@string/privacy_policy" />
+
+            <TextView
+                style="@style/text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:text="@string/version"
                 android:textSize="10sp" />
         </LinearLayout>
@@ -86,6 +92,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/flappy_github_contact" />
+
+            <TextView
+                android:id="@+id/privacyPolicy"
+                style="@style/text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/privacy_policy_link" />
 
             <TextView
                 android:id="@+id/version"

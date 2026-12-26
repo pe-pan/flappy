@@ -1,51 +1,48 @@
-apply plugin: 'com.android.application'
+plugins {
+    id 'com.android.application'
+}
 
-def keystorePropertiesFile = rootProject.file("keystore.properties")
+// Without keystore.properties the release build is left unsigned.
+def keystorePropertiesFile = rootProject.file('keystore.properties')
 def keystoreProperties = new Properties()
-keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
 
 android {
-    signingConfigs {
-        config {
-            keyAlias keystoreProperties['keyAlias']
-            keyPassword keystoreProperties['keyPassword']
-            storeFile file(keystoreProperties['storeFile'])
-            storePassword keystoreProperties['storePassword']
-        }
-    }
-    compileSdkVersion 25
-    buildToolsVersion '27.0.3'
+    namespace = 'net.panuska.tlappy.app.tv'
+    compileSdk = rootProject.ext.compileSdk
 
-    defaultConfig {
-        applicationId "net.panuska.tlappy.app.tv"
-        minSdkVersion 10
-        targetSdkVersion 25
-        versionCode rootProject.ext.versionCode
-        versionName rootProject.ext.versionName
-        multiDexEnabled true
-        javaCompileOptions {
-            annotationProcessorOptions {
-                includeCompileClasspath false
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            config {
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+                storeFile = rootProject.file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
             }
         }
     }
+
+    defaultConfig {
+        applicationId = 'net.panuska.tlappy.app.tv'
+        minSdk = rootProject.ext.minSdk
+        targetSdk = rootProject.ext.targetSdk
+        versionCode = rootProject.ext.versionCode
+        versionName = rootProject.ext.versionName
+    }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            zipAlignEnabled true
-            signingConfig signingConfigs.config
+            minifyEnabled = false
+            signingConfig = signingConfigs.findByName('config')
         }
     }
-}
-configurations {
-    all {
-        exclude module: 'httpclient'
-        exclude module: 'commons-logging'
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
 }
 
 dependencies {
-    implementation 'com.android.support:multidex:1.0.3'
     implementation project(':mobile')
 }

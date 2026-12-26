@@ -20,7 +20,6 @@
     <string name="open_scene">Opening scenes #1-#%d</string>
     <string name="scene_already_open">Scenes #1-#%d already open</string>
     <string name="incorrect_scene_key">Incorrect scene key!</string>
-    <string name="give_contact_permission">Give permission to fill in player name automatically</string>
     <string name="android_developer_contact">Petr Panuška</string>
     <string name="java_developer_contact">Petr Šlechta</string>
     <string name="scene_videos_contact">Petr Diblík</string>
@@ -29,6 +28,8 @@
     <string name="java_developer">Java developer: </string>
     <string name="scene_videos">Scene videos: </string>
     <string name="bug_reports">Bug reports: </string>
+    <string name="privacy_policy">Privacy: </string>
+    <string name="privacy_policy_link">Privacy policy</string>
     <string name="version">Version: </string>
     <string name="close">Close</string>
     <string name="player_name">Player name:</string>

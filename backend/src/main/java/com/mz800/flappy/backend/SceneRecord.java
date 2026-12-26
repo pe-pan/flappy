@@ -57,4 +57,33 @@ public class SceneRecord {
                 ", date=" + date +
                 '}';
     }
+
+    // Endpoints Framework needs a getter for each field, otherwise the server does not start.
+    public String getId() {
+        return id;
+    }
+
+    public int getSceneNo() {
+        return sceneNo;
+    }
+
+    public String getPlayerId() {
+        return playerId;
+    }
+
+    public int getScore() {
+        return score;
+    }
+
+    public int getLives() {
+        return lives;
+    }
+
+    public int getAttempts() {
+        return attempts;
+    }
+
+    public Date getDate() {
+        return date;
+    }
 }

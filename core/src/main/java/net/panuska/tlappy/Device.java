@@ -1,6 +1,7 @@
 package net.panuska.tlappy;
 
 import android.content.Context;
+import android.graphics.Point;
 import android.util.Log;
 import android.view.Display;
 import android.view.SurfaceView;
@@ -35,8 +36,10 @@ public class Device {
         music = Music.getInstance(view.getContext());
         WindowManager wm = (WindowManager) view.getContext().getSystemService(Context.WINDOW_SERVICE);
         Display display = wm.getDefaultDisplay();
-        displayWidth = display.getWidth();
-        displayHeight = display.getHeight();
+        Point size = new Point();
+        display.getRealSize(size);  // the activities draw under the hidden system bars
+        displayWidth = size.x;
+        displayHeight = size.y;
         if (displayHeight > displayWidth) {
             Log.d(TAG, "Swapping display width and height "+displayWidth+", "+displayHeight);
             displayWidth = displayWidth + displayHeight;

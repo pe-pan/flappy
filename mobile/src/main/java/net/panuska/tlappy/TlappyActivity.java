@@ -1,26 +1,26 @@
 package net.panuska.tlappy;
 
-import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.UiModeManager;
-import android.content.ContentResolver;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
-import android.database.Cursor;
 import android.media.AudioManager;
 import android.os.Build;
-import android.provider.ContactsContract;
+import android.os.Bundle;
 import android.util.Base64;
 import android.util.Log;
 import android.util.SparseIntArray;
 import android.view.LayoutInflater;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import net.panuska.tlappy.mobile.R;
 
@@ -55,6 +55,39 @@ public class TlappyActivity extends Activity {
 
     protected SurfaceView view;
     protected static BestScoreService bestScoreService;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android 16 calls this callback and never onBackPressed; older versions do the opposite
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            hideSystemBars();
+        }
+    }
+
+    private void hideSystemBars() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
+    }
 
     @Override
     protected void onResume() {
@@ -170,55 +203,8 @@ public class TlappyActivity extends Activity {
         return name;
     }
 
-    private static String[] codeNames = {
-            "No Name", "No Name", "Cupcake", "Donut", "Eclair", "Eclair", "Eclair", "Froyo", "Gingerbread", "Gingerbread",
-            "Honeycomb", "Honeycomb", "Honeycomb", "Ice Cream Sandwich", "Ice Cream Sandwich", "Jelly Bean", "Jelly Bean", "Jelly Bean", "KitKat", "N/A",
-            "Lollipop", "Lollipop", "Marshmallow", "Nougat", "Nougat"};
-
-    private String getShortUUID() {
-        Random r = new Random();
-        byte[] buf = new byte[6];
-        r.nextBytes(buf);
-
-        return Base64.encodeToString(buf, Base64.NO_PADDING);
-    }
-
-    private String getDeviceTypeName() {
-        String s;
-        try {
-            int apiLevel = Build.VERSION.SDK_INT;
-            String codeName = apiLevel > codeNames.length ? "Future" : codeNames[apiLevel - 1];
-            s = Build.MANUFACTURER.substring(0, 1).toUpperCase() + Build.MANUFACTURER.substring(1) // make first letter upper case
-                    + " " + Build.MODEL + " on " + codeName + " " + Build.VERSION.RELEASE + " (" + apiLevel + ") ";
-        } catch (Exception e) {
-            s = "";
-        }
-        if (isAndroidTV()) s = "TV " + s;
-        s = s + Device.displayWidth + "x" + Device.displayHeight + " " + getShortUUID();
-        return s;
-    }
-
-    @TargetApi(Build.VERSION_CODES.ICE_CREAM_SANDWICH)
-    protected String getOwnerDisplayName() {
-        try {
-            ContentResolver contentResolver = getContentResolver();
-            Cursor cursor = contentResolver.query(ContactsContract.Profile.CONTENT_URI, null, null, null, null);
-            if (cursor.moveToFirst()) { // is the at least one account?
-                return cursor.getString(cursor.getColumnIndex(ContactsContract.Profile.DISPLAY_NAME));
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Exception when reading contact profile", e);
-        }
-        return getDeviceTypeName(); // no account found or an exception when reading contacts
-    }
-
-    private String getDefaultPlayerName() {
-        if (android.os.Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH) {
-            return getOwnerDisplayName();
-        } else {
-            // pre-ICS device
-            return getDeviceTypeName();
-        }
+    private static String getDefaultPlayerName() {
+        return "Player " + (10000 + new Random().nextInt(90000));
     }
 
     public void storePlayerName(String playerName) {
