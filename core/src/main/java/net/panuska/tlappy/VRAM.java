@@ -148,6 +148,7 @@ public class VRAM {
                 marginX = targetWidth -  (int) ((float) sourceWidth * ratio);   // how much pixels to move the picture to the bottom / right corner (0,0 = top / left corner)
                 marginY = targetHeight - (int) ((float) sourceHeight * ratio);
             }
+            c.drawRGB(0, 0, 0);                                                 // a locked canvas has undefined content; the picture does not cover the margins
             c.translate(marginX / 2, marginY);                                  // move it to the middle of horizontal and bottom of vertical
             c.scale(ratio, ratio);
             c.drawBitmap(img.getBitmap(), 0, 0, paint);
