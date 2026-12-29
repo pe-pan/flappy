@@ -90,20 +90,6 @@ public class ScoreServer {
         return players;
     }
 
-    //todo for testing only
-    void putTestCode(long id, int code) throws IOException {
-        try {
-            post("putTestCode", new JSONObject().put("id", id).put("code", code));
-        } catch (JSONException e) {
-            throw new IOException(e);
-        }
-    }
-
-    //todo for testing only
-    int getTestCode(long id) throws IOException {
-        return get("testentity/" + id).optInt("code");
-    }
-
     /** The server leaves the list out when it is empty. */
     private static JSONArray items(JSONObject collection) {
         JSONArray items = collection.optJSONArray("items");

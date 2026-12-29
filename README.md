@@ -45,7 +45,8 @@ The code is split into following modules:
   <li><b>test</b> - contains test activities
     <ul>
       <li>depends on <b>mobile</b></li>
-      <li>to test multi-player score synchronization</li>
+      <li>to test multi-player score synchronization by hand: two emulators against an empty local score server (see
+        <b>TestActivity</b>)</li>
       <li>FMI, see <a href="http://stackoverflow.com/questions/35502891/android-integration-test-of-a-distributed-application-best-practices">Android Integration Test of a Distributed Application (best practices)</a> in StackOverflow</li>
     </ul>
   </li>
@@ -61,11 +62,14 @@ The code is split into following modules:
 </ul>
 
 <h2>Building and testing</h2>
-Needs JDK 17 or newer and the Android SDK.
+Needs JDK 17 or newer and the Android SDK. Versions of the game and of all libraries are in
+<code>gradle/libs.versions.toml</code>.
 <ul>
   <li><code>gradlew :application:assembleDebug</code> - the game for a device or an emulator</li>
   <li><code>gradlew :application:bundleRelease</code> - the bundle for Google Play; signed when <code>keystore.properties</code>
     (<code>storeFile</code>, <code>storePassword</code>, <code>keyAlias</code>, <code>keyPassword</code>) is in the root folder</li>
+  <li><code>gradlew :core:testDebugUnitTest :mobile:testDebugUnitTest</code> - tests of the game without a device: its
+    rules, a recorded play of all 200 scenes, players' progress and sending of scores</li>
   <li><code>gradlew :backend:test</code> - tests of the score server</li>
   <li><code>gradlew :backend:runLocal</code> - the score server on this computer; build the game for it with
     <code>-PscoreServer=http://10.0.2.2:8080</code> (debug builds only) and run it in an emulator</li>

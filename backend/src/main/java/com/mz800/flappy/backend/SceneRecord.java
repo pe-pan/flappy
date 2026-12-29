@@ -18,22 +18,6 @@ public class SceneRecord {
     public SceneRecord() {
     }
 
-    //for testing purposes only
-    public SceneRecord(int sceneNo, String playerId, int score, int lives, int attempts, Date date) {
-        this.sceneNo = sceneNo;
-        this.playerId = playerId;
-        this.score = score;
-        this.lives = lives;
-        this.attempts = attempts;
-        this.date = date;
-
-        this.id = calculateUniqueID();
-    }
-
-    public String calculateUniqueID() {
-        return sceneNo+playerId;
-    }
-
     public @Id String id;
     public @Index int sceneNo;
     public String playerId;

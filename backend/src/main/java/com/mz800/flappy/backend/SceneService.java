@@ -3,7 +3,6 @@ package com.mz800.flappy.backend;
 import com.google.api.server.spi.config.Api;
 import com.google.api.server.spi.config.ApiMethod;
 import com.google.api.server.spi.config.ApiNamespace;
-import com.google.apphosting.api.ApiProxy;
 import com.googlecode.objectify.cmd.Query;
 
 import java.util.Date;
@@ -73,24 +72,5 @@ public class SceneService {
         log.info("Giving all players having time bigger than "+time);
         Query<Player> q = ofy().load().type(Player.class).filter("time >", time);
         return q.list();
-    }
-
-    @ApiMethod(name="testOverQuotaExceptionMethod")
-    public List<Player> testOverQuotaExceptionMethod(@Named("time") long time) {
-        throw new ApiProxy.OverQuotaException(SceneService.class.getPackage().getName(), "testOverQuotaExceptionMethod");
-    }
-
-    //todo for testing only
-    @ApiMethod(name="getTestCode")
-    public TestEntity getTestCode(@Named("id") long id) {
-        log.info("Getting test entity "+id);
-        return ofy().load().type(TestEntity.class).id(id).now();
-    }
-
-    //todo for testing only
-    @ApiMethod(name="putTestCode")
-    public void putTestCode(TestEntity testEntity) {
-        log.info("Putting test entity "+testEntity);
-        ofy().save().entity(testEntity).now();
     }
 }

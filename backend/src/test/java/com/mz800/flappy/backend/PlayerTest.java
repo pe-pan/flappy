@@ -2,7 +2,6 @@ package com.mz800.flappy.backend;
 
 import com.google.appengine.tools.development.testing.LocalDatastoreServiceTestConfig;
 import com.google.appengine.tools.development.testing.LocalServiceTestHelper;
-import com.google.apphosting.api.ApiProxy;
 import com.googlecode.objectify.ObjectifyService;
 
 import org.junit.AfterClass;
@@ -37,11 +36,11 @@ public class PlayerTest {
         ObjectifyService.begin();
 
         service = new SceneService();
-        service.putPlayer(new Player("id0", "Petrik"));
-        service.putPlayer(new Player("id1", "Pavlik"));
-        service.putPlayer(new Player("id2", "Honzik"));
-        service.putPlayer(new Player("id3", "Tonik"));
-        service.putPlayer(new Player("id4", "Vasik"));
+        service.putPlayer(TestData.player("id0", "Petrik"));
+        service.putPlayer(TestData.player("id1", "Pavlik"));
+        service.putPlayer(TestData.player("id2", "Honzik"));
+        service.putPlayer(TestData.player("id3", "Tonik"));
+        service.putPlayer(TestData.player("id4", "Vasik"));
     }
 
     @AfterClass
@@ -67,7 +66,7 @@ public class PlayerTest {
     @Test
     public void testPut() {
 
-        service.putPlayer(new Player("id5", "Vilik"));
+        service.putPlayer(TestData.player("id5", "Vilik"));
 
         Player player = service.getPlayer("id5");
 
@@ -75,7 +74,7 @@ public class PlayerTest {
         assert player.id.equals("id5");
         assert player.name.equals("Vilik");
 
-        service.putPlayer(new Player("id2", "Jenik"));
+        service.putPlayer(TestData.player("id2", "Jenik"));
 
         player = service.getPlayer("id2");
         assert player != null;
@@ -89,9 +88,9 @@ public class PlayerTest {
         List<Player> players = service.getPlayersSince(time);
         assert players.size() == 0;
 
-        service.putPlayer(new Player("id0", "Petulka"));
-        service.putPlayer(new Player("id1", "Pavlicek"));
-        service.putPlayer(new Player("id0", "Peta"));
+        service.putPlayer(TestData.player("id0", "Petulka"));
+        service.putPlayer(TestData.player("id1", "Pavlicek"));
+        service.putPlayer(TestData.player("id0", "Peta"));
 
         players = service.getPlayersSince(time);
         assert players.size() == 2;
@@ -115,15 +114,5 @@ public class PlayerTest {
         players = service.getPlayersSince(petrik.time);
         assert players.size() == 0;
 
-    }
-
-    @Test
-    public void testOverQuotaException() {
-        try {
-            service.testOverQuotaExceptionMethod(0);
-        } catch (ApiProxy.OverQuotaException e) {
-            return;
-        }
-        assert true;
     }
 }

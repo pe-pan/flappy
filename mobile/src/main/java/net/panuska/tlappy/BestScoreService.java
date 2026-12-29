@@ -14,7 +14,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 
 /**
@@ -318,71 +317,6 @@ public class BestScoreService {
                 return null;
             }
         });
-    }
-
-    //todo for testing only!
-    public Map<String, String> getPlayersCache() {
-        return playersCache;
-    }
-
-    //todo for testing only!
-    public Map<Integer, BestScore[]> getScoreCache() {
-        return scoreCache;
-    }
-
-    //todo for testing only
-    public void clearSceneCache(int scene) {
-        File f = new File(cxt.getCacheDir(), BEST_SCORE_SCENE_FILE_CACHE + scene);
-        f.delete();
-        scoreCache.remove(scene);
-    }
-
-    //todo for testing only
-    public void clearPlayersCache() {
-        File f = new File(cxt.getCacheDir(), PLAYERS_FILE_CACHE);
-        f.delete();
-        playersCache.clear();
-    }
-
-    //todo for testing only
-    public void putTestCode(final int code) {
-        executeTask(new AsyncTask<Void, Void, Void>() {
-            @Override
-            protected Void doInBackground(Void... params) {
-                Log.d(TAG, "Putting code " + code);
-
-                try {
-                    remoteService.putTestCode(1, code);
-                } catch (IOException e) {
-                    Log.e(TAG, "Can't put test code " + code, e);
-                }
-                return null;
-            }
-        });
-    }
-
-    //todo for testing only
-    public int getTestCode() {
-        AsyncTask<Void, Void, Integer> task = new AsyncTask<Void, Void, Integer>() {
-            @Override
-            protected Integer doInBackground(Void... params) {
-                Log.d(TAG, "Getting code");
-
-                try {
-                    return remoteService.getTestCode(1);
-                } catch (IOException e) {
-                    Log.e(TAG, "Can't get test code", e);
-                }
-                return -1;
-            }
-        };
-        try {
-            return task.executeOnExecutor(SERIAL_EXECUTOR).get();
-        } catch (InterruptedException | ExecutionException e) {
-            Log.e(TAG, "Can't execute get test code", e);
-            return -1;
-        }
-
     }
 
     //todo copied from AsyncTask

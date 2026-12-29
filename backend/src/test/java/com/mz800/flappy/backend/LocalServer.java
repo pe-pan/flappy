@@ -14,7 +14,6 @@ import org.eclipse.jetty.ee8.servlet.ServletHolder;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.EnumSet;
 
 import javax.servlet.DispatcherType;
@@ -43,12 +42,13 @@ public class LocalServer {
     public void start() throws Exception {
         helper.setUp();
         new OfyHelper().contextInitialized(null);
+        ObjectifyService.register(TestEntity.class);
 
         ServletContextHandler context = new ServletContextHandler();
         context.addFilter(new FilterHolder(new ApiEnvironmentFilter(ApiProxy.getCurrentEnvironment())), "/*", REQUEST);
         context.addFilter(new FilterHolder(new ObjectifyFilter()), "/*", REQUEST);
         ServletHolder endpoints = new ServletHolder(new EndpointsServlet());
-        endpoints.setInitParameter("services", SceneService.class.getName());
+        endpoints.setInitParameter("services", SceneService.class.getName() + "," + TestCodeService.class.getName());
         context.addServlet(endpoints, "/_ah/api/*");
         server.setHandler(context);
         server.start();
@@ -67,9 +67,9 @@ public class LocalServer {
         ObjectifyService.run(() -> {
             SceneService service = new SceneService();
             for (int i = 1; i <= 12; i++) {
-                service.putPlayer(new Player("sample" + i, "Sample " + i));
+                service.putPlayer(TestData.player("sample" + i, "Sample " + i));
                 for (int scene = 0; scene < 5; scene++) {
-                    service.addRecord(new SceneRecord(scene, "sample" + i, 1000 + 100 * i, 1 + i % 5, i, new Date()));
+                    service.addRecord(TestData.record(scene, "sample" + i, 1000 + 100 * i, 1 + i % 5, i));
                 }
             }
             return null;

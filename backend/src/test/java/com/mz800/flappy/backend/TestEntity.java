@@ -11,7 +11,6 @@ import com.googlecode.objectify.annotation.Index;
  * Android version by Petr Panuska, 2016.
  */
 @Entity
-//todo for testing only
 public class TestEntity {
     @Id
     @Index

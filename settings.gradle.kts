@@ -6,7 +6,7 @@ pluginManagement {
     }
     resolutionStrategy {
         eachPlugin {
-            if (requested.id.id == 'com.google.cloud.tools.appengine') {
+            if (requested.id.id == "com.google.cloud.tools.appengine") {
                 useModule("com.google.cloud.tools:appengine-gradle-plugin:${requested.version}")
             }
         }
@@ -21,6 +21,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'flappy'
+rootProject.name = "flappy"
 
-include ":mobile", ":core", ":backend", ":application", ":test"
+include(":mobile", ":core", ":backend", ":application", ":test")

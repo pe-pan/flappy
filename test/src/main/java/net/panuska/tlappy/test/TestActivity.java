@@ -6,11 +6,13 @@ import android.view.SurfaceView;
 import android.view.View;
 
 import net.panuska.tlappy.BestScore;
+import net.panuska.tlappy.BestScoreService;
 import net.panuska.tlappy.TlappyActivity;
 
 import junit.framework.Assert;
-import junit.framework.AssertionFailedError;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 
 /**
@@ -18,6 +20,9 @@ import java.util.Arrays;
  * Original game created by dB-SOFT in 1984 for SHARP MZ-800 computer.
  * Java version by Petr Slechta, 2014.
  * Android version by Petr Panuska, 2016.
+ *
+ * Two devices share their scores: start Test A on one and Test B on the other, then read the log.
+ * Needs an empty local score server (:backend:runLocal --args=--empty) and an application built for it (-PscoreServer).
  */
 public class TestActivity extends TlappyActivity {
     private static final String TAG = TestActivity.class.getSimpleName();
@@ -27,6 +32,8 @@ public class TestActivity extends TlappyActivity {
     public static final String FIRST_PLAYER_NAME = "Petrik";
     public static final String SECOND_PLAYER_NAME = "Pavlik";
     public static final String FIRST_PLAYER_NAME_2 = "Petricek";
+
+    private final TestServer server = new TestServer();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,12 +51,24 @@ public class TestActivity extends TlappyActivity {
     }
 
     private void putCode(int code) {
-        bestScoreService.putTestCode(code);
+        try {
+            server.putCode(code);
+        } catch (IOException e) {
+            throw new AssertionError("The local score server is not running", e);
+        }
+    }
+
+    private int countPlayers() {
+        try {
+            return server.countPlayers();
+        } catch (IOException e) {
+            throw new AssertionError("Cannot count the players", e);
+        }
     }
 
     private void waitForCode(int expectedCode) {
         for(;;) {
-            int code = bestScoreService.getTestCode();
+            int code = server.getCode();
             if (code == expectedCode) return;
             sleep(WAIT_PERIOD);
         }
@@ -67,7 +86,7 @@ public class TestActivity extends TlappyActivity {
         waitForCode(1);
         bestScoreService.updateBestScoresAndPlayers(1);
         sleep(WAIT_PERIOD);
-        Assert.assertEquals("There should be no players yet!", 0, bestScoreService.getPlayersCache().size());
+        Assert.assertEquals("There should be no players yet!", 0, countPlayers());
         Log.i(TAG, "Setting player name: "+SECOND_PLAYER_NAME);
         storePlayerName(SECOND_PLAYER_NAME);
         Log.i(TAG, "Loading scores from cache");
@@ -158,9 +177,13 @@ public class TestActivity extends TlappyActivity {
     }
 
     public void init() {
-        bestScoreService.clearPlayersCache();
-        bestScoreService.clearSceneCache(1);
-        bestScoreService.clearSceneCache(2);
+        File[] caches = getCacheDir().listFiles(File::isFile);
+        if (caches != null) {
+            for (File cache : caches) {
+                cache.delete();
+            }
+        }
+        bestScoreService = new BestScoreService(this);  // the running one keeps the players and scores in memory
         storeHasRecord(false);
     }
 
@@ -172,7 +195,7 @@ public class TestActivity extends TlappyActivity {
             A1_setPlayerName();
             A2_addBestScore();
             A3_assertBestScoresPlayersAreKnown();
-        } catch(AssertionFailedError e) {
+        } catch (AssertionError e) {
             Log.e(TAG, "Assertion failed; try again", e);
         }
     }
@@ -185,7 +208,7 @@ public class TestActivity extends TlappyActivity {
             B1_assertNoPlayerKnownYet_setPlayerName();
             B2_assertBestScoresPlayersAreKnown_addBestScore();
             B3_assertBestScoresAreKnown();
-        } catch(AssertionFailedError e) {
+        } catch (AssertionError e) {
             Log.e(TAG, "Assertion failed; try again", e);
         }
     }

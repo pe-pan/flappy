@@ -8,7 +8,6 @@ import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
-import java.util.Date;
 import java.util.List;
 import java.util.logging.Logger;
 
@@ -37,23 +36,23 @@ public class SceneTest {
         ObjectifyService.begin();
 
         service = new SceneService();
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Petr", 200, 5, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Honza", 200, 5, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Karlik", 201, 5, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Tonik", 202, 4, 2, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Vasik", 202, 3, 2, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Vilik", 203, 2, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_2, "Tobik", 202, 3, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_1, "Pepik", 202, 3, 1, new Date()));
+        service.addRecord(TestData.record(SCENE_NO_1, "Petr", 200, 5, 1));
+        service.addRecord(TestData.record(SCENE_NO_1, "Honza", 200, 5, 1));
+        service.addRecord(TestData.record(SCENE_NO_1, "Karlik", 201, 5, 1));
+        service.addRecord(TestData.record(SCENE_NO_1, "Tonik", 202, 4, 2));
+        service.addRecord(TestData.record(SCENE_NO_1, "Vasik", 202, 3, 2));
+        service.addRecord(TestData.record(SCENE_NO_1, "Vilik", 203, 2, 1));
+        service.addRecord(TestData.record(SCENE_NO_2, "Tobik", 202, 3, 1));
+        service.addRecord(TestData.record(SCENE_NO_1, "Pepik", 202, 3, 1));
 
         for (int i = 0; i < 15; i++) {
-            service.addRecord(new SceneRecord(SCENE_NO_3, "Player"+i, 200, 5, 1, new Date()));
+            service.addRecord(TestData.record(SCENE_NO_3, "Player"+i, 200, 5, 1));
         }
 
         // adds 3 records but as they all concern the same scene and player, only one is actually added (the last one)
-        service.addRecord(new SceneRecord(SCENE_NO_4, "Player_scene_"+SCENE_NO_4, 200, 5, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_4, "Player_scene_"+SCENE_NO_4, 205, 5, 1, new Date()));
-        service.addRecord(new SceneRecord(SCENE_NO_4, "Player_scene_"+SCENE_NO_4, 210, 5, 1, new Date()));
+        service.addRecord(TestData.record(SCENE_NO_4, "Player_scene_"+SCENE_NO_4, 200, 5, 1));
+        service.addRecord(TestData.record(SCENE_NO_4, "Player_scene_"+SCENE_NO_4, 205, 5, 1));
+        service.addRecord(TestData.record(SCENE_NO_4, "Player_scene_"+SCENE_NO_4, 210, 5, 1));
 
 
         List<SceneRecord> results;

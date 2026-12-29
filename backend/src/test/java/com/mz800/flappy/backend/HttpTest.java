@@ -50,24 +50,41 @@ public class HttpTest {
         assertTrue(top, top.matches("(?s).*\"date\"\\s*:\\s*\"\\d{4}-\\d\\d-\\d\\dT.*"));
     }
 
+    @Test
+    public void testAppReadsBackItsStep() throws Exception {
+        assertEquals(204, post("testCodeService", "putTestCode", "{\"id\":1,\"code\":5}").statusCode());
+
+        String step = get("testCodeService", "testentity/1");
+        assertTrue(step, step.matches("(?s).*\"code\"\\s*:\\s*5\\D.*"));
+    }
+
     private static String record(String playerId, int score) {
         return "{\"id\":\"7" + playerId + "\",\"sceneNo\":7,\"playerId\":\"" + playerId + "\",\"score\":" + score
                 + ",\"lives\":3,\"attempts\":1}";
     }
 
     private static String get(String path) throws IOException, InterruptedException {
-        HttpResponse<String> response = client.send(request(path).build(), HttpResponse.BodyHandlers.ofString());
+        return get("sceneService", path);
+    }
+
+    private static String get(String api, String path) throws IOException, InterruptedException {
+        HttpResponse<String> response = client.send(request(api, path).build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(response.body(), 200, response.statusCode());
         return response.body();
     }
 
     private static HttpResponse<String> post(String path, String json) throws IOException, InterruptedException {
-        return client.send(request(path).header("Content-Type", "application/json; charset=utf-8")
+        return post("sceneService", path, json);
+    }
+
+    private static HttpResponse<String> post(String api, String path, String json)
+            throws IOException, InterruptedException {
+        return client.send(request(api, path).header("Content-Type", "application/json; charset=utf-8")
                 .POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
     }
 
-    private static HttpRequest.Builder request(String path) {
+    private static HttpRequest.Builder request(String api, String path) {
         return HttpRequest.newBuilder(
-                URI.create("http://localhost:" + server.getPort() + "/_ah/api/sceneService/v1/" + path));
+                URI.create("http://localhost:" + server.getPort() + "/_ah/api/" + api + "/v1/" + path));
     }
 }
