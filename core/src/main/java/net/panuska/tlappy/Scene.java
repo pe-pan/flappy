@@ -54,7 +54,7 @@ class Scene {
         this.num = number;
         this.chicken = new Chicken(this);
         this.vram = vram;
-        this.memory = num <= 100 ? Scenes.data[num-1] : Scenes2.data[num-101];
+        this.memory = Scenes.data[num-1];
     }
 
     byte[][] getModel() {

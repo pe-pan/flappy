@@ -19,9 +19,9 @@ public class ScenesTest {
 
     @Test
     public void allLevelsAreSetUpAsTheirDataSay() {
-        assertEquals(NUM_SCENES, Scenes.data.length + Scenes2.data.length);
+        assertEquals(NUM_SCENES, Scenes.data.length);
         for (int number = 1; number <= NUM_SCENES; number++) {
-            byte[] data = number <= 100 ? Scenes.data[number - 1] : Scenes2.data[number - 101];
+            byte[] data = Scenes.data[number - 1];
             Scene scene = new Scene(number);
             scene.showScene(false);
 
