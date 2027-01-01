@@ -1,5 +1,5 @@
 [versions]
-appVersionCode = "8"
+appVersionCode = "9"
 appVersionName = "1.1.0"
 compileSdk = "36"
 minSdk = "21"

@@ -5,6 +5,7 @@
     <SurfaceView
         android:id="@+id/bestscore_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent"
+        android:focusable="false" />
 
 </RelativeLayout>

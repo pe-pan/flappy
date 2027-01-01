@@ -47,7 +47,7 @@ public class FingerUpGestureDetector extends GestureDetector {
     @Override
     public boolean onTouchEvent(MotionEvent ev) {
         if (super.onTouchEvent(ev)) return true;
-        if (ev.getAction() == MotionEvent.ACTION_UP) {
+        if (ev.getAction() == MotionEvent.ACTION_UP || ev.getAction() == MotionEvent.ACTION_CANCEL) {
             return fListener.onFingerUp(ev);
         }
         return false;

@@ -83,6 +83,7 @@ class FinalScreen {
             //sync
             vram.refresh();
             Main.wait(50);
+            if (!Main.isWaiting()) return;
         }
         vram.imageNoOfs(20, 22, Images.chickenDown);
         vram.refresh();
@@ -103,7 +104,8 @@ class FinalScreen {
         arr7BEC[cc + 1] = (byte) par.cy;
     }
     
-    void finalCertificate() {
+    /** Returns EXIT_GAME if the player has left the game meanwhile. */
+    int finalCertificate() {
         vram.clear();
         vram.refresh();
         music.start();
@@ -127,9 +129,10 @@ class FinalScreen {
         vram.printText(3, 20, "* Program Director Shoichi Shibata", c);
         vram.printText(3, 21, "* Programmer       Kazuyuki Okuyama", c);
         vram.refresh();
-        Main.wait(4000);
+        int state = Main.wait(4000);
         vram.clear();
         vram.refresh();
+        return state;
     }
     
 }

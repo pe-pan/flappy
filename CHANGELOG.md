@@ -4,10 +4,14 @@ The list of the newest version is also the "What's new" text on Google Play (500
 
 ## 1.1.0
 
+- Android TV: all menus work with the remote control and Back leads out of the game
+- Select Scene scrolls smoothly and its buttons stay visible
+- Restart Scene works after Game Over
+- Rare crashes and freezes fixed
 - Ready for Android 16
 - High scores shared with other players work again
-- No access to your contacts: new players get a made-up name, which can be changed in Show Options
-- No coloured garbage beside the picture on wide screens
+- No access to your contacts: new players get a made-up name; change it in Show Options
+- No garbage beside the picture on wide screens
 - Privacy policy in Show Options > About
 - Needs Android 5.0 or newer
 

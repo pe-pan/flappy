@@ -1,6 +1,6 @@
 package net.panuska.tlappy;
 
-import android.content.ActivityNotFoundException;
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -9,15 +9,16 @@ import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.net.Uri;
-import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.LruCache;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.DecelerateInterpolator;
 
 import net.panuska.tlappy.mobile.R;
 
@@ -32,6 +33,7 @@ import java.util.Random;
 public class SelectSceneActivity extends TlappyActivity {
     private static final String TAG = SelectSceneActivity.class.getSimpleName();
     private int currentShift;
+    private int aimedShift;     // where the scrolling ends; a scene is in the middle of the screen there
     private int minShift;
     private int maxShift;
     private int sceneWidth;
@@ -41,10 +43,16 @@ public class SelectSceneActivity extends TlappyActivity {
     private int openScenes;
     private ViewGroup buttons;
     private int focusedIndex;
+    private final ValueAnimator scrolling = new ValueAnimator();
+    private final LruCache<Integer, Bitmap> sceneBitmaps = new LruCache<Integer, Bitmap>(2 * NUM_VISIBLE_SCENES + 1) {
+        @Override
+        protected Bitmap create(Integer num) {
+            return drawSceneBitmap(num);
+        }
+    };
 
-    static final float START_FLING_INHIBITION = 0.05f;
-    static final float FLING_INHIBITION = 0.95f;
-    static final float FLING_LIMIT = 1f;
+    static final int SCROLL_MILLIS = 300;           // to the next scene
+    static final int MAX_SCROLL_MILLIS = 1500;
     static final int NUM_VISIBLE_SCENES = 2;  // how many scenes visible in the screen
 
     static int getSceneWidth(int sceneSpace) {
@@ -66,6 +74,12 @@ public class SelectSceneActivity extends TlappyActivity {
         view = (SurfaceView) findViewById(R.id.sceneList);
         buttons = (ViewGroup) findViewById(R.id.selectSceneButtons);
         focusedIndex = 1;  // play button
+        buttons.post(this::focusButton); // the window picks the first button when it opens
+        scrolling.setInterpolator(new DecelerateInterpolator());
+        scrolling.addUpdateListener(animation -> {
+            currentShift = (int) animation.getAnimatedValue();
+            drawScenes();
+        });
     }
 
     @Override
@@ -81,132 +95,80 @@ public class SelectSceneActivity extends TlappyActivity {
         Log.d(TAG, "OpenScenes: "+openScenes);
         minShift = getMinShift(sceneWidth);
         maxShift = (openScenes + 1) * sceneWidthSpace - (Device.displayWidth + sceneWidth) / 2 - sceneSpace;
-        currentShift = retrieveCurrentShift(minShift);
+        currentShift = aimedShift = centredShift(retrieveCurrentShift(minShift));
         Log.d(TAG, "minShift: "+minShift+"; maxShift: "+maxShift+"; currentShift: "+currentShift);
 
         detector = new FingerUpGestureDetector(this, new FingerUpGestureDetector.SimpleOnGestureListener() {
-            private AsyncTask<Void, Void, Void> flingScrolling;
-
             @Override
-            public synchronized boolean onFling(MotionEvent e1, MotionEvent e2, final float velocityX, float velocityY) {
+            public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
                 Log.d(TAG, "fling " + velocityX);
-
-                cancelFlingScrolling();
-                flingScrolling = new AsyncTask<Void, Void, Void>() {
-                    @Override
-                    protected Void doInBackground(Void... params) {
-                        float slowingVelocityX = velocityX * START_FLING_INHIBITION;
-                        while (!isCancelled() && Math.abs(slowingVelocityX) > FLING_LIMIT) {
-                            shiftScenes(-slowingVelocityX);
-                            adjustMinMaxCenterShiftPosition(slowingVelocityX);
-                            slowingVelocityX = slowingVelocityX * FLING_INHIBITION;
-                        }
-                        synchronized(SelectSceneActivity.this) {
-                            flingScrolling = null;
-                        }
-                        return null;
-                    }
-                }.execute();
+                int shift = centredShift(currentShift - velocityX); // as far as the finger would get in a second
+                float velocity = Math.max(Math.abs(velocityX), sceneWidthSpace);
+                scrollTo(shift, Math.round(2000 * Math.abs(shift - currentShift) / velocity)); // starts as fast as the finger
                 return true;
             }
 
             @Override
-            public synchronized void onShowPress(MotionEvent e) {
+            public void onShowPress(MotionEvent e) {
                 Log.d(TAG, "Finger down");
-                buttons.setVisibility(View.GONE);
-                cancelFlingScrolling();
+                scrolling.cancel();
             }
 
             @Override
-            public synchronized boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
+            public boolean onScroll(MotionEvent e1, MotionEvent e2, float distanceX, float distanceY) {
                 Log.d(TAG, "scroll " + distanceX);
-                buttons.setVisibility(View.GONE);
-                cancelFlingScrolling();
-                shiftScenes(distanceX);
+                scrolling.cancel();
+                currentShift += distanceX;
+                drawScenes();
                 return true;
             }
 
             @Override
             public boolean onFingerUp(MotionEvent e) {
                 Log.d(TAG, "Finger up");
-                adjustMinMaxCenterShiftPosition(0f);
+                scrollTo(centredShift(currentShift), SCROLL_MILLIS);
                 return true;
-            }
-
-            void shiftScenes(float distanceX) {
-                currentShift += distanceX;
-                drawScenes();
-            }
-
-            boolean adjustShiftEvent;
-            void adjustMinMaxCenterShiftPosition(float slowingVelocityX) {
-                int aimedShift;
-                if (currentShift < minShift) {
-                    // adjust min position
-                    aimedShift = minShift;
-                } else if (currentShift > maxShift) {
-                    // adjust max position
-                    aimedShift = maxShift;
-                } else {
-                    Log.d(TAG, "slowingVelocityX: "+slowingVelocityX);
-                    // center position only if fling velocity is slowing down
-                    if (Math.abs(slowingVelocityX) > 2f) return;
-                    aimedShift = ((currentShift-2*minShift) / sceneWidthSpace) * sceneWidthSpace + minShift;
-                    // add one minShift to make currentShift always positive; add another minShift to make screen center to be the vertical decision line
-                    // round up to sceneWidthSpace; subtract minShift back to move it to middle of the sceneWidth
-                }
-
-                Log.d(TAG, "aimedShift: "+aimedShift+"; currentShift: "+currentShift);
-
-                if ((currentShift < aimedShift)) {
-                    Log.d(TAG, "center start - left");
-                    cancelFlingScrolling();
-                    adjustShiftEvent = true;
-                    while (adjustShiftEvent && currentShift < aimedShift) {
-                        Log.d(TAG, "center continue - left; currentShift: "+currentShift);
-                        currentShift += (aimedShift - currentShift) / 10 + 1;
-                        drawScenes();
-                    }
-                    Log.d(TAG, "Leaving cycle - left: "+currentShift);
-                }
-                if ((currentShift > aimedShift)) {
-                    Log.d(TAG, "center start - right");
-                    cancelFlingScrolling();
-                    adjustShiftEvent = true;
-                    while (adjustShiftEvent && currentShift > aimedShift) {
-                        Log.d(TAG, "center continue - right; currentShift: "+currentShift);
-                        currentShift -= (currentShift - aimedShift) / 10 + 1;
-                        drawScenes();
-                    }
-                    Log.d(TAG, "Leaving cycle - right: "+currentShift);
-                }
-                SelectSceneActivity.this.buttons.post(new Runnable() { //make sure it's run in UI thread
-                    public void run() {
-                        buttons.setVisibility(View.VISIBLE);
-                        Log.d(TAG, "Buttons visible");
-                    }
-                });
-
-            }
-
-            private void cancelFlingScrolling() {
-                synchronized (SelectSceneActivity.this) {
-                    if (flingScrolling != null) {
-                        Log.d(TAG, "Cancelling fling");
-                        flingScrolling.cancel(true);
-                    }
-                }
-                adjustShiftEvent = false;
             }
         });
 
-        predrawScenes();
+        sceneBitmaps.evictAll(); // the scores in them can be old
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (detector.onTouchEvent(event)) return true;
         return super.onTouchEvent(event);
+    }
+
+    private void scrollByKey(int distance) {
+        focusButton(); // the first key after a touch gives the focus to the first button
+        int shift = centredShift(aimedShift + distance);
+        if (shift != aimedShift) {
+            int scenes = Math.abs(shift - currentShift) / sceneWidthSpace;
+            scrollTo(shift, SCROLL_MILLIS + 100 * scenes);
+        }
+    }
+
+    private void scrollTo(int shift, int millis) {
+        scrolling.cancel();
+        aimedShift = shift;
+        scrolling.setIntValues(currentShift, shift);
+        scrolling.setDuration(Math.max(SCROLL_MILLIS, Math.min(MAX_SCROLL_MILLIS, millis)));
+        scrolling.start();
+    }
+
+    /** The nearest shift with a scene in the middle of the screen. */
+    private int centredShift(float shift) {
+        int scene = Math.round((shift - minShift) / sceneWidthSpace);
+        return Math.max(minShift, Math.min(maxShift, minShift + scene * sceneWidthSpace));
+    }
+
+    private boolean isScrolling() {
+        return currentShift != aimedShift;
+    }
+
+    private void focusButton() {
+        buttons.getChildAt(focusedIndex).requestFocus();
     }
 
     @Override
@@ -217,30 +179,27 @@ public class SelectSceneActivity extends TlappyActivity {
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_UP:
-                detector.fListener.onScroll(null, null, +sceneWidthSpace, 0); //todo scroll smoothly (now it jumps to the next screen)
-                detector.fListener.onFingerUp(null);
+                scrollByKey(+sceneWidthSpace);
                 break;
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                detector.fListener.onScroll(null, null, -sceneWidthSpace, 0);
-                detector.fListener.onFingerUp(null);
+                scrollByKey(-sceneWidthSpace);
                 break;
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 focusedIndex--;
                 if (focusedIndex < 0) focusedIndex = buttons.getChildCount()-1;
-                buttons.getChildAt(focusedIndex).requestFocus();
+                focusButton();
                 break;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 focusedIndex++;
                 if (focusedIndex >= buttons.getChildCount()) focusedIndex = 0;
-                buttons.getChildAt(focusedIndex).requestFocus();
+                focusButton();
                 break;
             case KeyEvent.KEYCODE_DPAD_CENTER: // button can have no focus (then handle its click)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.ICE_CREAM_SANDWICH_MR1) {
-                    buttons.getChildAt(focusedIndex).callOnClick();
-                    break;
-                } else {
+                if (buttons.getFocusedChild() != null) {
                     return super.dispatchKeyEvent(event);
                 }
+                buttons.getChildAt(focusedIndex).callOnClick();
+                break;
             default: return super.dispatchKeyEvent(event);
         }
         return true;
@@ -260,24 +219,28 @@ public class SelectSceneActivity extends TlappyActivity {
         if (currentShift == oldShift) return;    // no change, nothing to draw
         int firstVisibleScene = currentShift / sceneWidthSpace;
         int remnant = currentShift % sceneWidthSpace;
-        Canvas c = view.getHolder().lockCanvas();
+        Canvas c = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? view.getHolder().lockHardwareCanvas() // several times faster
+                : view.getHolder().lockCanvas();
         if (c != null) {
             c.drawColor(android.R.color.black, PorterDuff.Mode.CLEAR);
 
             int y = (Device.displayHeight - sceneHeight) / 2;
-            if (currentShift > oldShift) {
-                for (int i = 0; i < NUM_VISIBLE_SCENES + 1; i++) {
-                    drawBitmap(c, firstVisibleScene+i, sceneWidthSpace * i - remnant, y);
-                }
-            } else {
-                for (int i = NUM_VISIBLE_SCENES; i >= 0; i--) {
-                    drawBitmap(c, firstVisibleScene+i, sceneWidthSpace * i - remnant, y);
-                }
+            for (int i = 0; i < NUM_VISIBLE_SCENES + 1; i++) {
+                drawBitmap(c, firstVisibleScene+i, sceneWidthSpace * i - remnant, y);
             }
 
             view.getHolder().unlockCanvasAndPost(c);
         }
         oldShift = currentShift;
+        if (!isScrolling()) {
+            buttons.post(this::predrawNextScenes);
+        }
+    }
+
+    private void predrawNextScenes() {
+        getSceneBitmap(getSceneNo() - NUM_VISIBLE_SCENES);
+        getSceneBitmap(getSceneNo() + NUM_VISIBLE_SCENES);
     }
 
     private void drawBitmap(Canvas c, int num, int x, int y) {
@@ -286,39 +249,11 @@ public class SelectSceneActivity extends TlappyActivity {
         c.drawBitmap(b, x, y, null);
     }
 
-    int firstPredrawnScene;
-    private static final int NUM_PREDRAWN_SCENES = NUM_VISIBLE_SCENES + 1;
-    Bitmap predrawnScenes[];
-
     private Bitmap getSceneBitmap(int num) {
         if (num < 0 || num >= openScenes+NUM_VISIBLE_SCENES+2) {
             return null;
         }
-        if (num < firstPredrawnScene) {
-            Log.d(TAG, "Decreasing ");
-            System.arraycopy(predrawnScenes, 0, predrawnScenes, 1, NUM_PREDRAWN_SCENES - 1);
-
-            predrawnScenes[0] = drawSceneBitmap(num);
-            firstPredrawnScene--;
-        } else {
-            if (num >= firstPredrawnScene + NUM_PREDRAWN_SCENES) {
-                Log.d(TAG, "Increasing ");
-                System.arraycopy(predrawnScenes, 1, predrawnScenes, 0, NUM_PREDRAWN_SCENES - 1);
-
-                predrawnScenes[NUM_PREDRAWN_SCENES - 1] = drawSceneBitmap(num);
-                firstPredrawnScene++;
-            }
-        }
-        return predrawnScenes[num - firstPredrawnScene];
-    }
-
-    private void predrawScenes() {
-        firstPredrawnScene = currentShift / sceneWidthSpace;
-        Log.d(TAG, "First predrawn scene: "+firstPredrawnScene);
-        predrawnScenes = new Bitmap[NUM_PREDRAWN_SCENES];
-        for (int i = 0; i < predrawnScenes.length; i++) {
-            predrawnScenes[i] = drawSceneBitmap(firstPredrawnScene + i);
-        }
+        return sceneBitmaps.get(num);
     }
 
     private Bitmap drawSceneBitmap(int num) {
@@ -362,6 +297,7 @@ public class SelectSceneActivity extends TlappyActivity {
     }
 
     public void startGame(View v) {
+        if (isScrolling()) return;
         int scNo = getSceneNo();
         startActivity(new Intent(SelectSceneActivity.this, FullscreenActivity.class).putExtra(SCENE_NUMBER, scNo + 1));
         storeSceneNumber(scNo);
@@ -370,29 +306,31 @@ public class SelectSceneActivity extends TlappyActivity {
     }
 
     public void showHighScores(View v) {
+        if (isScrolling()) return;
         int scNo = getSceneNo();
         startActivity(new Intent(SelectSceneActivity.this, BestScoreActivity.class).putExtra(SCENE_NUMBER, scNo));
     }
 
     public void showHint(View v) {
+        if (isScrolling()) return;
         int scNo = getSceneNo();
         String videoIds = SceneVideoId.YOU_TUBE_IDS[scNo];
         String[] idS = videoIds.split(";");                 // multiple videos about a single scene are split by ";"
         int videoIndex = new Random().nextInt(idS.length);  // select random video
         String id = idS[videoIndex];
+        if (openVideo("vnd.youtube:" + id)) return;
+        // Google Play does not allow an application for TV to open a web browser
+        if (!isAndroidTV() && openVideo("http://www.youtube.com/watch?v=" + id)) return;
+        showMessage(getString(R.string.cant_show_hints, id));
+    }
+
+    private boolean openVideo(String address) {
         try {
-            Intent videoIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:" + id));
-            startActivity(videoIntent);
-        } catch (ActivityNotFoundException ex) {
-            Log.e(TAG, "No YouTube application found!! Trying web instead!!");
-            try {
-                Intent videoIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("http://www.youtube.com/watch?v=" + id));
-                startActivity(videoIntent);
-            } catch (Exception e) {
-                showMessage(getString(R.string.cant_show_hints, id));
-                Log.e(TAG, "Can't start the video");
-                return;
-            }
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "Can't open " + address, e);
+            return false;
         }
     }
 
@@ -405,6 +343,7 @@ public class SelectSceneActivity extends TlappyActivity {
     @Override
     protected void onPause() {
         super.onPause();
-        storeScrollShift(currentShift);
+        scrolling.cancel();
+        storeScrollShift(aimedShift);
     }
 }

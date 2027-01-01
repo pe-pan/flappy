@@ -158,6 +158,9 @@ class Mushroom extends Moveable {
         }
         status = NOT_AVAILABLE;
         BlueEnemy be = scene.findBlueEnemy(mCurr & 0x0F);
+        if (be == null) { // squashed by a ball
+            return;
+        }
         be.direction = 2;
     }
 
@@ -167,6 +170,9 @@ class Mushroom extends Moveable {
         }
         status = NOT_AVAILABLE;
         RedEnemy re = scene.findRedEnemy(mCurr & 0x0F);
+        if (re == null) { // squashed by a ball
+            return;
+        }
         if (re.sleepStatus >= 2) {
             re.didMove = false;
         }

@@ -82,6 +82,7 @@
                     android:visibility="gone" />
 
                 <Button
+                    android:id="@+id/about"
                     style="@style/button_blue"
                     android:layout_width="0px"
                     android:layout_height="wrap_content"

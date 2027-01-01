@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <style name="button" parent="@android:style/Widget.Button">
         <item name="android:gravity">center</item>
@@ -6,6 +6,7 @@
         <item name="android:textSize">24sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:background">@drawable/button</item>
+        <item name="android:foreground" tools:targetApi="m">@drawable/focus_frame</item>
         <item name="android:focusable">true</item>
         <item name="android:clickable">true</item>
         <item name="android:minHeight">50sp</item>
@@ -21,6 +22,7 @@
         <item name="android:textSize">32sp</item>
         <item name="android:background">@drawable/menu_background</item>
         <item name="android:clickable">false</item>
+        <item name="android:focusable">false</item>
     </style>
 
     <style name="button_red" parent="@style/button">

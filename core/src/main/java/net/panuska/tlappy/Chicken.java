@@ -138,7 +138,7 @@ class Chicken extends Moveable {
             return;
         }
         if (m1 >= BLUE_BALL) {
-            if (m2 >= RED_BALL || m2 < BLUE_BALL) {
+            if (m2 >= RED_BALL && m2 < BLUE_BALL) {
                 testBallFlag(y + 4, x + 1, m2);
             }
             keyboard.userAction = 7;

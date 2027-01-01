@@ -128,6 +128,9 @@ public class VRAM {
 
     void refresh() {
         SurfaceHolder holder = window.getHolder();
+        if (!holder.getSurface().isValid()) {
+            return; // lockCanvas() would wait up to 100 ms
+        }
         Canvas c = holder.lockCanvas();
         if (c!= null) {
             if (ratio == 0) {

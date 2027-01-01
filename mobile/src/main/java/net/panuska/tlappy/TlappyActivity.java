@@ -164,7 +164,7 @@ public class TlappyActivity extends Activity {
 
     int retrieveSceneNumber() {
         SharedPreferences p = getSharedPreferences(PREFERENCE_NAME, Context.MODE_PRIVATE);
-        return p.getInt(SCENE_NUMBER, 0);
+        return Math.min(p.getInt(SCENE_NUMBER, 0), Constants.NUM_SCENES - 1);
     }
 
     void storeSceneNumber(int scNo) {
@@ -174,9 +174,10 @@ public class TlappyActivity extends Activity {
         ed.apply();
     }
 
+    /** The last scene opens one more, which does not exist. */
     int retrieveOpenScenes() {
         SharedPreferences p = getSharedPreferences(PREFERENCE_NAME, Context.MODE_PRIVATE);
-        return p.getInt(OPEN_SCENES, 0);
+        return Math.min(p.getInt(OPEN_SCENES, 0), Constants.NUM_SCENES - 1);
     }
 
     /**

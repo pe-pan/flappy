@@ -47,6 +47,12 @@ public class Main {
          * @param time
          */
         void gameFinished(int scNo, int score, int lives, int time);
+
+        /** This is called when Flappy has no life left. */
+        void gameOver();
+
+        /** This is called after the certificate for the last scene. */
+        void allScenesFinished();
     }
 
     public static Main getInstance(SurfaceView view) {
@@ -103,8 +109,13 @@ public class Main {
                 Main.setState(NORMAL_WAIT);
                 lives--;
                 if (lives == 0) {
-                    s.gameOver();
-                    return;
+                    listener.gameOver();
+                    if (s.gameOver() != LOOSE_LIFE) {
+                        return;
+                    }
+                    Main.setState(NORMAL_WAIT);
+                    scNoRestart = scNo;
+                    sel = GAME;
                 }
             } else {
                 listener.gameFinished(scNo, score, lives, 0); //todo time should be also saved here
@@ -114,11 +125,16 @@ public class Main {
                     scNoRestart = scNo + 1;
                     password = s.printPassword(scNo / 5);
                 }
+                if (gameState == EXIT_GAME) {
+                    return;
+                }
+                Main.resetState(NORMAL_WAIT); // there is no life to lose between the scenes
                 scNo++;
-                if (scNo > 200) {
-                    finalScr.finalCertificate();
-                    scNoRestart = 1;
-                    sel = INTRO;
+                if (scNo > NUM_SCENES) {
+                    if (finalScr.finalCertificate() != EXIT_GAME) {
+                        listener.allScenesFinished();
+                    }
+                    return;
                 }
             }
         }

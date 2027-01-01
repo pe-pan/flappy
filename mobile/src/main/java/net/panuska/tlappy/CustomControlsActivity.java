@@ -81,7 +81,7 @@ public class CustomControlsActivity extends TlappyActivity {
 
             @Override
             protected Void doInBackground(Void... params) {
-                for (index = 0; index < maxIndex; index++) {
+                for (index = 0; index < maxIndex && !isCancelled(); index++) {
                     vram.clear();
                     vram.imageNoOfs(20, 10, selectedAnimation[index % selectedAnimation.length]);
                     printMessageInCenter(20, message, Color.YELLOW);
@@ -89,7 +89,9 @@ public class CustomControlsActivity extends TlappyActivity {
                     vram.refresh();
                     sleep(16 * 6);
                 }
-                finish();
+                if (!isCancelled()) {
+                    finish();
+                }
                 return null;
             }
         }.execute();
@@ -111,7 +113,10 @@ public class CustomControlsActivity extends TlappyActivity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
-        if (event.getAction() == KeyEvent.ACTION_UP) {
+        if (event.getAction() == KeyEvent.ACTION_UP && event.getKeyCode() != KeyEvent.KEYCODE_BACK) {
+            if (step == 5) { // all keys are recorded, the animation is finishing
+                return true;
+            }
             systemMessage = null;
             if (event.isSystem()) {
                 systemMessage = getString(R.string.cant_record);

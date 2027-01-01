@@ -44,6 +44,17 @@ public class ChickenTest {
     }
 
     @Test
+    public void downWithTheLeftHalfOnTheBlueBallDoesNothing() {
+        Scene scene = game.start(new Level().blueBall(3, 3).floor(5, 3, 5).redBall(21, 19));
+
+        game.play(3, KEY_RIGHT);
+        game.play(20, KEY_DOWN);
+
+        assertChickenAt(4, 1);
+        assertNotNull(scene.findRedBall(0));
+    }
+
+    @Test
     public void stopsAtWalls() {
         game.start(new Level().wall(7, 1).wall(1, 7));
 

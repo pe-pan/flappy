@@ -679,26 +679,28 @@ class Scene {
         vram.refresh();
         // wait for space key
         keyboard.clear();
-        while (!keyboard.spaceKey()) {
+        while (!keyboard.spaceKey() && Main.isWaiting()) {
             Main.wait(10);
         }
         return pw;
     }
 
+    /** Blinks until the player leaves the game or starts it again; returns which of the two it was. */
     int gameOver() {
         music.start();
         keyboard.clear();
         vram.emptyRectNoOfs(10, 7, 20, 4 * 8);
         drawGameOverText();
-        while (Main.isWaiting()) {
+        int state;
+        do {
             vram.emptyRectNoOfs(11, 8, 18, 16);
             vram.refresh();
             Main.wait(50);
             drawGameOverText();
             vram.refresh();
-            Main.wait(50);
-        }
-        return INTRO;
+            state = Main.wait(50);
+        } while (state == Main.NORMAL_WAIT);
+        return state;
     }
 
     private void drawGameOverText() {

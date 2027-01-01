@@ -120,7 +120,44 @@ public class MushroomTest {
         game.playUntil(NO_KEY, () -> enemy.sleepStatus == 0);
     }
 
+    @Test
+    public void disappearsInASquashedBlueEnemy() {
+        game.start(new Level().floor(5, 1, 37).mushroom(4, 4).blueEnemy(7, 2));
+        BlueEnemy enemy = game.scene.findBlueEnemy(0);
+        enemy.direction = 2; // asleep
+
+        throwAMushroomAfter(enemy::crashBlueEnemy);
+
+        assertMushrooms("");
+    }
+
+    @Test
+    public void disappearsInASquashedRedEnemy() {
+        game.start(new Level().floor(5, 1, 37).mushroom(4, 4).redEnemy(7, 2));
+        RedEnemy enemy = game.scene.findRedEnemy(0);
+        enemy.sleepStatus = 2;
+
+        throwAMushroomAfter(() -> enemy.crashRedEnemy(7));
+
+        assertMushrooms("");
+    }
+
+    private void throwAMushroomAfter(Runnable crash) {
+        game.play(2, KEY_DOWN);
+        game.play(2, KEY_RIGHT);
+        assertEquals(1, game.scene.mushroomsPicked);
+
+        crash.run();
+        game.play(1, KEY_FIRE);
+        game.play(8, NO_KEY);
+        assertEquals(0, game.scene.mushroomsPicked);
+    }
+
     private void assertMushroomAt(int x, int y) {
+        assertMushrooms(x + ", " + y);
+    }
+
+    private void assertMushrooms(String positions) {
         StringBuilder found = new StringBuilder();
         byte[][] model = game.scene.getModel();
         for (int row = 0; row < model.length; row++) {
@@ -130,6 +167,6 @@ public class MushroomTest {
                 }
             }
         }
-        assertEquals(x + ", " + y, found.toString().trim());
+        assertEquals(positions, found.toString().trim());
     }
 }

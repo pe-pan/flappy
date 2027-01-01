@@ -159,6 +159,14 @@ public class ProgressTest {
     }
 
     @Test
+    public void thereIsNoSceneAfterTheLastOne() {
+        activity.storeOpenScene(200);
+        assertEquals(199, activity.retrieveOpenScenes());
+        activity.storeSceneNumber(200);
+        assertEquals(199, activity.retrieveSceneNumber());
+    }
+
+    @Test
     public void aNewNameIsSentOnlyByAPlayerWithAScore() {
         activity.storePlayerName("First");
         verify(service, never()).putPlayer(any(), any());

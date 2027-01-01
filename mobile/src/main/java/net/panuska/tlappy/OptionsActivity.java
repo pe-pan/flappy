@@ -30,11 +30,8 @@ public class OptionsActivity extends TlappyActivity {
     private EditText passwordView;
     private View aboutView;
     private View optionsView;
-    private TextView androidDeveloper;
-    private TextView javaDeveloper;
-    private TextView sceneVideos;
-    private TextView flappyGitHub;
-    private TextView privacyPolicy;
+    private View customControlsMenu;
+    private View customControls;
     private TextView version;
 
     @Override
@@ -47,21 +44,13 @@ public class OptionsActivity extends TlappyActivity {
         passwordView = (EditText) findViewById(R.id.password);
         aboutView = findViewById(R.id.aboutView);
         optionsView = findViewById(R.id.optionsView);
-        androidDeveloper = (TextView) findViewById(R.id.androidDeveloper);
-        androidDeveloper.setText(Html.fromHtml("<a href='http://panuska.net'>"+getResources().getString(R.string.android_developer_contact)+"</a>"));
-        androidDeveloper.setMovementMethod(LinkMovementMethod.getInstance());
-        javaDeveloper = (TextView) findViewById(R.id.javaDeveloper);
-        javaDeveloper.setText(Html.fromHtml("<a href='http://www.8bit-times.eu'>"+getResources().getString(R.string.java_developer_contact)+"</a>"));
-        javaDeveloper.setMovementMethod(LinkMovementMethod.getInstance());
-        sceneVideos = (TextView) findViewById(R.id.sceneVideos);
-        sceneVideos.setText(Html.fromHtml("<a href='https://www.youtube.com/user/MrAvayak'>"+getResources().getString(R.string.scene_videos_contact)+"</a>"));
-        sceneVideos.setMovementMethod(LinkMovementMethod.getInstance());
-        flappyGitHub = (TextView) findViewById(R.id.flappyGitHub);
-        flappyGitHub.setText(Html.fromHtml("<a href='https://github.com/pe-pan/flappy/issues'>"+getResources().getString(R.string.flappy_github_contact)+"</a>"));
-        flappyGitHub.setMovementMethod(LinkMovementMethod.getInstance());
-        privacyPolicy = (TextView) findViewById(R.id.privacyPolicy);
-        privacyPolicy.setText(Html.fromHtml("<a href='https://github.com/pe-pan/flappy/blob/master/PRIVACY.md'>"+getResources().getString(R.string.privacy_policy_link)+"</a>"));
-        privacyPolicy.setMovementMethod(LinkMovementMethod.getInstance());
+        customControlsMenu = findViewById(R.id.customControlsMenu);
+        customControls = findViewById(R.id.customControls);
+        setLink(R.id.androidDeveloper, "http://panuska.net", R.string.android_developer_contact);
+        setLink(R.id.javaDeveloper, "http://www.8bit-times.eu", R.string.java_developer_contact);
+        setLink(R.id.sceneVideos, "https://www.youtube.com/user/MrAvayak", R.string.scene_videos_contact);
+        setLink(R.id.flappyGitHub, "https://github.com/pe-pan/flappy/issues", R.string.flappy_github_contact);
+        setLink(R.id.privacyPolicy, "https://github.com/pe-pan/flappy/blob/master/PRIVACY.md", R.string.privacy_policy_link);
         version = (TextView) findViewById(R.id.version);
         version.setText(BuildConfig.VERSION_NAME);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -77,11 +66,21 @@ public class OptionsActivity extends TlappyActivity {
         }
 
         if (isAndroidTV()) { // on Android TV
-            View customControls = findViewById(R.id.customControls);
             LinearLayout customControlsLayout = (LinearLayout) findViewById(R.id.customControlsLayout);
             customControls.setVisibility(View.VISIBLE);  // make custom controls button visible
             customControlsLayout.setWeightSum(4f);       // and make enough place for the button
             customControls.requestFocus();
+        }
+    }
+
+    /** On TV the address is a plain text: Google Play does not allow an application for TV to open a web browser. */
+    private void setLink(int viewId, String address, int nameId) {
+        TextView link = (TextView) findViewById(viewId);
+        if (isAndroidTV()) {
+            link.setText(getString(nameId) + " (" + address.replaceFirst("https?://(www\\.)?", "") + ")");
+        } else {
+            link.setText(Html.fromHtml("<a href='" + address + "'>" + getString(nameId) + "</a>"));
+            link.setMovementMethod(LinkMovementMethod.getInstance());
         }
     }
 
@@ -118,22 +117,28 @@ public class OptionsActivity extends TlappyActivity {
         onBackPressed();
     }
 
+    /** Shows one of the options, About and the Controls menu. */
+    private void switchTo(View shown, View focused) {
+        for (View v : new View[]{optionsView, aboutView, customControlsMenu}) {
+            v.setVisibility(v == shown ? View.VISIBLE : View.GONE);
+        }
+        focused.requestFocus();
+    }
+
     public void showAbout(View view) {
-        optionsView.setVisibility(View.GONE);
-        aboutView.setVisibility(View.VISIBLE);
+        switchTo(aboutView, aboutView);
     }
 
     public void closeAbout(View view) {
-        aboutView.setVisibility(View.GONE);
-        optionsView.setVisibility(View.VISIBLE);
+        switchTo(optionsView, findViewById(R.id.about));
     }
 
     public void showCustomControlsMenu(View view) {
-        findViewById(R.id.customControlsMenu).setVisibility(View.VISIBLE);
+        switchTo(customControlsMenu, customControlsMenu);
     }
 
     public void closeControlsMenu(View view) {
-        findViewById(R.id.customControlsMenu).setVisibility(View.GONE);
+        switchTo(optionsView, customControls);
     }
 
     public void recordCustomControls(View view) {
@@ -149,6 +154,14 @@ public class OptionsActivity extends TlappyActivity {
 
     @Override
     public void onBackPressed() {
+        if (aboutView.getVisibility() == View.VISIBLE) {
+            closeAbout(aboutView);
+            return;
+        }
+        if (customControlsMenu.getVisibility() == View.VISIBLE) {
+            closeControlsMenu(customControlsMenu);
+            return;
+        }
         startActivity(new Intent(this, IntroActivity.class));
         finish();
         super.onBackPressed();

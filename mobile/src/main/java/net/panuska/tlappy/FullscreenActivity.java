@@ -24,6 +24,7 @@ public class FullscreenActivity extends TlappyActivity {
 
     private View gameMenu;
     private AsyncTask<Void, Void, Void> game;
+    private volatile boolean gameOver;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,6 +42,9 @@ public class FullscreenActivity extends TlappyActivity {
         Log.d(TAG, "onResume");
         super.onResume();
         loadOrInitCustomControls(CustomControlsActivity.keyboardMap);
+        if (game != null && game.getStatus() != AsyncTask.Status.FINISHED) {
+            return; // the paused game goes on from the game menu
+        }
         game = new AsyncTask<Void, Void, Void>() {
             @Override
             protected Void doInBackground(Void... params) {
@@ -49,6 +53,7 @@ public class FullscreenActivity extends TlappyActivity {
                 main.listener = new Main.Listener() {
                     @Override
                     public int[] gameStarting(int scNo) {
+                        gameOver = false;
                         return loadScore(scNo);
                     }
 
@@ -66,6 +71,16 @@ public class FullscreenActivity extends TlappyActivity {
                         int minShift = SelectSceneActivity.getMinShift(sceneWidth);
                         int currentShift = retrieveCurrentShift(minShift);
                         storeScrollShift(currentShift + sceneSpace + sceneWidth);
+                    }
+
+                    @Override
+                    public void gameOver() {
+                        gameOver = true;
+                    }
+
+                    @Override
+                    public void allScenesFinished() {
+                        runOnUiThread(() -> openMainScreen(true));
                     }
                 };
                 main.game(scNo);
@@ -103,7 +118,9 @@ public class FullscreenActivity extends TlappyActivity {
         int translatedKey = CustomControlsActivity.keyboardMap.get(event.getKeyCode(), -1);
         if (translatedKey != -1) { // value found
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                keyboard.keyDown(translatedKey);
+                if (gameMenu.getVisibility() != View.VISIBLE) { // Flappy does not move by the keys pressed in the menu
+                    keyboard.keyDown(translatedKey);
+                }
                 Log.d(TAG, "key down: "+event.getKeyCode());
             } else if (event.getAction() == KeyEvent.ACTION_UP) {
                 keyboard.keyUp(translatedKey);
@@ -207,7 +224,7 @@ public class FullscreenActivity extends TlappyActivity {
     protected void onPause() {
         Log.d(TAG, "onPause");
         super.onPause();
-        if (gameMenu.getVisibility() != View.VISIBLE) {
+        if (gameMenu.getVisibility() != View.VISIBLE && !isFinishing()) { // the next screen does not start in a paused game
             pause();
         }
     }
@@ -234,10 +251,12 @@ public class FullscreenActivity extends TlappyActivity {
 
     @Override
     public void onBackPressed() {
-        if (gameMenu.getVisibility() == View.VISIBLE) {
-            closeMenu();
-        } else {
+        if (gameMenu.getVisibility() != View.VISIBLE) {
             pause();
+        } else if (isAndroidTV()) {
+            openMainScreen(false); // Google Play requires that Back leads towards the home screen of the TV
+        } else {
+            closeMenu();
         }
     }
 
@@ -251,14 +270,20 @@ public class FullscreenActivity extends TlappyActivity {
     private void pause() {
         Log.d(TAG, "Pausing");
         gameMenu.setVisibility(View.VISIBLE);
+        findViewById(R.id.resumeScene).setVisibility(gameOver ? View.GONE : View.VISIBLE);
+        gameMenu.requestFocus();
         Main.setState(Main.KEEP_WAITING);
         Device.music.pause();
     }
 
     public void playIntro(View view) {
+        openMainScreen(true);
+    }
+
+    private void openMainScreen(boolean playIntro) {
         Main.setState(Main.EXIT_GAME);
         Device.music.stop();
-        startActivity(new Intent(this, IntroActivity.class));
+        startActivity(new Intent(this, IntroActivity.class).putExtra(IntroActivity.PLAY_INTRO, playIntro));
         game.cancel(true);
         finish();
     }
